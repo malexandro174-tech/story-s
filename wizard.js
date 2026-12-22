@@ -1,0 +1,64 @@
+const BookWizard=(()=>{
+ const genres={'detective':['доказательство','свидетель','ложное объяснение'],'fantasy':['цена дара','хранитель запрета','неверное толкование'],'slavic':['цена обряда','хранитель обычая','неверное толкование'],'drama':['семейный факт','близкий человек','давний компромисс'],'other':['новый факт','участник конфликта','неверное объяснение']};
+ const labels={detective:'Детектив',fantasy:'Фэнтези',slavic:'Славянское или тёмное фэнтези',drama:'Драма',other:'Другой жанр'};
+ const stages=['Завязка','Осложнение','Перелом','Последствия','Развязка']; const key='story-os:book-wizard:1';
+ let state={genre:'detective',premise:'',choices:[]}, view='wizard', issue='', persistence=true;
+ try{const s=JSON.parse(localStorage.getItem(key));if(s&&genres[s.genre]&&typeof s.premise==='string'&&Array.isArray(s.choices)&&s.choices.length<=5&&s.choices.every(c=>typeof c.text==='string'&&['fact','ally','reverse','custom'].includes(c.kind)))state=s}catch{persistence=false}
+ const safe=s=>esc(s), short=s=>s.length>155?s.slice(0,152)+'…':s;
+ function save(){try{localStorage.setItem(key,JSON.stringify(state));persistence=true}catch{persistence=false}}
+ function options(){
+  const [fact,ally,reverse]=genres[state.genre], n=state.choices.length,last=state.choices.at(-1), first=state.choices[0];
+  if(n>=5||!state.premise)return [];
+  const copy=last?'«'+short(last.text)+'»':'исходный замысел «'+short(state.premise)+'»';
+  const texts=[
+  [`Ввести новый элемент («${fact}»), который ставит под сомнение первое объяснение. Герой проверяет, кто выигрывает от ошибки.`,`Ввести персонажа («${ally}»), который предлагает помощь и просит услугу взамен. Герой решает, можно ли доверять этому условию.`,`Подтолкнуть героя к неверной цели через «${reverse}». Его первый поступок меняет положение другого персонажа.`],
+  [`Найденный ранее факт приводит к новой улике: ${fact} связывает два события, которые герой считал независимыми.`,`Вследствие выбранной сцены ${ally} меняет условия помощи. Герою приходится действовать без прежней опоры.`,`Показать пострадавшую сторону: она оспаривает прежнюю версию («${reverse}») и заставляет героя пересмотреть предыдущий ход.`],
+  [`Получено проверяемое опровержение: ${fact} открывает другую причину уже случившегося, не отменяя последствия.`,`Поступок ${ally} раскрывает его скрытую цель. Герой пересматривает союз, а не весь замысел.`,`Задать выбор между двумя обязанностями: сохранить прежнюю договорённость или признать, что прежняя версия («${reverse}») направила поиск не туда.`],
+  [`Герой публично проверяет ключевой элемент («${fact}») и теряет преимущество: противник успевает отреагировать.`,`Герой просит союзника («${ally}») выполнить обещание и вынужден выполнить свою часть, хотя условия изменились.`,`Герой признаёт ошибку и исправляет её перед тем, кому навредил, даже если это отдаляет исходную цель.`],
+  [`Герой предъявляет ключевую улику («${fact}»), которая отвечает на вопрос завязки. Цена предыдущего выбора остаётся в силе.`,`Герой завершает договорённость с тем, кто оказался верен; последствия выбранного союза меняют его исходную цель.`,`Герой сознательно отказывается от первоначальной цели и отвечает делом на последствия собственного ошибочного решения.`]][n];
+  const prior=last?.kind, specs=[['fact','Проверить факт','улика → проверка → последствие'],['ally','Проверить союз','договор → цена → доверие'],['reverse','Изменить курс','ошибка → признание → выбор']];
+  const plotThreads=[
+   ['Обряд оставляет на пороге след, которого не могло быть.','Сравнение двух версий обряда выявляет подмену.','Нарушенное правило обряда объясняет улики.','Повторение обряда проверяет догадку на глазах у свидетелей.','Завершив обряд иначе, герой отвечает на вопрос завязки.'],
+   ['Союзник оказывается родственником героя.','Союзник защищает семейную связь, о которой герой не знал.','Семейный долг объясняет прежнее молчание союзника.','Союзник предлагает защитить семью ценой публичного признания.','Истина меняет отношения героя с собственной семьёй.'],
+   ['Герой видит, что кто-то подменил его воспоминание.','Воспоминание героя противоречит показаниям очевидца.','Герой понимает, кто извлёк пользу из подмены памяти.','Герой сохраняет показания, прежде чем его память снова изменится.','Герой возвращает утраченное воспоминание, не отменяя последствий.']];
+  return specs.map(([kind,title,horizon],i)=>({
+   kind,title,text:texts[i]+(state.genre==='slavic'?' '+plotThreads[i][n]:''),based:copy,horizon,
+   consequence:i===0?'Проверьте, можно ли подтвердить факт без новой случайности.':i===1?'Проверьте, чего союзник хочет для себя.':'Покажите, кто несёт цену за решение героя.',
+   connect:prior===kind?'Продолжает выбранную причинную линию':prior&&prior!=='custom'?'Меняет направление: нужен мотив перехода':'Задаёт причинную линию, которую предстоит раскрыть',
+   score:prior===kind?3:prior&&prior!=='custom'?2:2,
+   opening:n===4&&first?short(first.text):''}));
+ }
+ function marketSignals(opts){
+  if(state.genre!=='slavic')return {signals:[],preferred:null};
+  const markers={folk:/обряд[а-яё]*/iu,kin:/родственник[а-яё]*|семе[йьяюеи][а-яё]*|семью|семьёй/iu,mind:/воспоминани[а-яё]*|памят[а-яё]*/iu};
+  const cues=['folk','kin','mind'], full=ReaderLab.panel('all'), recent=ReaderLab.panel('modern');
+  const signals=opts.map((o,i)=>{const k=cues[i];if(!markers[k]?.test(o.text))return null;const v=full.stats[k], recentV=recent.stats[k];return {theme:k,p:v.p,books:v.books,recent:recentV.p,recentBooks:recentV.books};});
+  const ranked=signals.map((v,i)=>v?{...v,i}:null).filter(Boolean).sort((a,b)=>b.p-a.p);
+  const [top,second]=ranked;
+  const preferred=ranked.length===opts.length&&top&&second&&top.books>=5&&top.recentBooks>=3&&top.p-second.p>=3&&ranked.slice(1).every(v=>top.recent-v.recent>=3)?top.i:null;
+  return {signals,preferred};
+ }
+ function evidence(){
+  if(state.genre!=='slavic')return '<div class="demo-caution"><b>Рыночный сигнал: нет сопоставимой выборки.</b> Данные Велены не переносятся на этот жанр автоматически.</div>';
+  const p=ReaderLab.panel('all'), themes=Object.entries(p.stats).sort((a,b)=>b[1].p-a[1].p).slice(0,2).map(([k,v])=>safe(ReaderLab.labels[k])+': '+v.p.toFixed(1).replace('.',',')+'%').join(' · ');
+  return `<details><summary>Рыночный контекст · направление, не оценка ветки</summary><p>В сопоставимой по жанру выборке чаще упоминаются: ${themes}. У вариантов мастер помечает только явно введённый мотив: обряд, родство или память. Частота — средняя доля упоминаний по книгам, не показатель одобрения. Метка более частого мотива появляется только при отрыве от всех вариантов минимум на 3 процентных пункта и во всей выборке, и за 2024–2026 гг. Это редакторский порог, не статистический вывод. Пользовательские события автоматически не оцениваются.</p><small>Снимок LiveLib · ${p.books.length} книг, ${p.n} фрагментов · ${safe(p.start)} — ${safe(p.end)}. Учитываются и похвала, и критика. Не прогноз продаж.</small><p>${ReaderLab.sample.sources.map((u,i)=>'<a target="_blank" rel="noopener noreferrer" href="'+safe(u)+'">Подборка '+(i+1)+' ↗</a>').join(' · ')}</p></details>`;
+ }
+ function draw(){
+  const n=state.choices.length, active=Boolean(state.premise), complete=n===5; const opts=options(), market=marketSignals(opts);
+  const tabs='<div class="row"><button onclick="BookWizard.show()">Моя книга</button><button onclick="BookWizard.map()">Карта решений</button><button onclick="Report.show(0)">Пример: Велена</button></div>';
+  const history=state.choices.map((c,i)=>`<div><b>${i+1}. ${stages[i]}</b><p>${safe(c.text)}</p></div>`).join('');
+  const actions=n?'<button onclick="BookWizard.undo()">Отменить последний ход</button>':'';
+  const body=!active?`<section class="stack"><h2>С чего начинается ваша история?</h2><form onsubmit="BookWizard.start(event)"><div class="stack"><label>Жанр<select id="bwGenre">${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${k===state.genre?'selected':''}>${v}</option>`).join('')}</select></label><label>Замысел<textarea id="bwPremise" rows="4" maxlength="1000" required placeholder="Кто герой, чего хочет и что ему мешает?"></textarea></label><small>Можно надиктовать текст средствами вашей клавиатуры, если они включены.</small><button class="primary">Получить варианты начала</button></div></form></section>`:
+   complete||view==='map'?`<section class="stack"><h2>${complete?'Черновой план · 5 глав':'Карта выбранных событий'}</h2><div class="chain">${history||'<p>Пока нет выбранных событий.</p>'}</div><div class="row">${actions}${complete?'<button class="primary" onclick="BookWizard.exportPlan()">Скачать план глав ↓</button>':'<button class="primary" onclick="BookWizard.show()">К текущей развилке</button>'}</div></section>`:
+   `<section class="stack"><div class="eyebrow">Шаг ${n+1} из 5</div><h2>${stages[n]}: что происходит дальше?</h2><p>Опора: ${safe(options()[0].based)}.</p>${n===4?`<p>Нить завязки: ${safe(options()[0].opening)}</p>`:''}${market.signals.length&&market.preferred===null?'<p class="demo-caution">Нет рыночного предпочтения: мотивы близки, данных недостаточно или порядок не сохраняется по периоду.</p>':''}<div class="bw-grid">${opts.map((o,i)=>`<article class="stack"><div class="eyebrow">Вариант ${i+1} · ${o.title}</div><p>${safe(o.text)}</p><small><b>Связность по правилам: ${o.score}/3.</b> ${o.connect}.</small>${market.signals[i]?`<small><b>Рыночный контекст: ${safe(ReaderLab.labels[market.signals[i].theme])}</b> · ${market.signals[i].p.toFixed(1).replace('.',',')}% фрагментов в среднем по книгам · ${market.signals[i].books} книг с упоминанием.${market.preferred===i?' <strong>Мотив встречается чаще по двум срезам.</strong>':''}</small>`:''}<small><b>Следующие шаги:</b> ${o.horizon}. ${o.consequence}</small><button class="primary" onclick="BookWizard.pick(${i})">Выбрать вариант ${i+1}</button></article>`).join('')}</div><details><summary>Предложить своё событие</summary><form onsubmit="BookWizard.custom(event)" class="stack"><textarea id="bwCustom" maxlength="800" required aria-label="Своё событие"></textarea><button>Принять своё событие</button></form></details><div class="row">${actions}</div></section>`;
+  $('#app').innerHTML=`<main class="report bw"><header class="spread"><div class="brand"><button onclick="Desk.home()">← Story S</button></div>${tabs}</header><section class="hero2">${$('#winterArt').innerHTML}<div class="eyebrow">Мастер книги · без подключения модели</div><h1>История начинается с выбора</h1><p>Опишите замысел, выберите события и соберите план из пяти глав. Режим правил предлагает ходы, но не пишет главы и не проверяет смысл как редактор.</p></section><div class="stack bw-body">${active?`<section><div class="eyebrow">Авторский канон · ${labels[state.genre]}</div><p>${safe(state.premise)}</p>${n?`<details><summary>Закреплённые события · ${n}</summary><div class="chain">${history}</div></details>`:''}</section>`:''}${body}${active?evidence():''}${issue?`<p role="status">${safe(issue)}</p>`:''}<div class="spread"><small>${persistence?'Данные сохраняются в этом браузере.':'Сохранение браузером недоступно.'} Просмотр вперёд — подсказка, не поиск по полному графу.</small>${active?'<details><summary>Начать другую книгу</summary><p>Текущий черновик заменится. Если план готов, сначала скачайте его.</p><button onclick="BookWizard.reset()">Очистить черновик и начать</button></details>':''}</div></div></main>`;
+ }
+ function show(){view='wizard';issue='';draw()}
+ function commit(item){if(state.choices.length>=5)return;const previous=state.choices.at(-1);state.choices.push({...item,parent:previous?.text??state.premise});save();show()}
+ return {show,map(){view='map';draw()},start(e){e.preventDefault();const value=$('#bwPremise').value.trim();const genre=$('#bwGenre').value;if(value.length<15||!genres[genre]){const m=document.createElement('p');m.setAttribute('role','status');m.textContent='Добавьте чуть больше деталей: кто герой и что ему мешает.';e.currentTarget.append(m);return}state={genre,premise:value.slice(0,1000),choices:[]};save();show()},pick(i){const o=options()[i];if(o)commit({kind:o.kind,text:o.text})},custom(e){e.preventDefault();const t=$('#bwCustom').value.trim();if(t)commit({kind:'custom',text:t.slice(0,800)})},undo(){if(state.choices.length)state.choices.pop();save();show()},reset(){state={genre:'detective',premise:'',choices:[]};save();show()}, exportPlan(){if(state.choices.length===5)Report.out('Story-OS-Мой-план.txt','ПЛАН КНИГИ\n'+labels[state.genre]+'\n'+state.premise+'\n\n'+state.choices.map((c,i)=>'Глава '+(i+1)+'. '+stages[i]+'\n'+c.text+(c.parent?'\nОпора: '+c.parent:'')).join('\n\n'),'text/plain;charset=utf-8')},options,marketSignals,labels,
+   suggest(draft){
+     const saved=state;
+     try{state=draft; const opts=options();return {opts,market:marketSignals(opts),evidence:evidence()}}
+     finally{state=saved}
+   }};
+})();

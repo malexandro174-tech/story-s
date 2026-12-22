@@ -1,0 +1,98 @@
+{
+  "witness": [
+    "mind",
+    "loss"
+  ],
+  "order": [
+    "mind",
+    "secret"
+  ],
+  "belief": [
+    "folk",
+    "mind"
+  ],
+  "birth": [
+    "secret",
+    "loss"
+  ],
+  "will": [
+    "freedom",
+    "loss"
+  ],
+  "friend": [
+    "kin",
+    "loss"
+  ],
+  "ledger": [
+    "secret",
+    "mind"
+  ],
+  "mother": [
+    "kin",
+    "mind"
+  ],
+  "choir": [
+    "folk",
+    "mind"
+  ],
+  "grave": [
+    "kin",
+    "secret"
+  ],
+  "trial": [
+    "price",
+    "freedom"
+  ],
+  "guardian": [
+    "love",
+    "freedom"
+  ],
+  "return": [
+    "kin",
+    "price"
+  ],
+  "names": [
+    "mind",
+    "kin"
+  ],
+  "exile": [
+    "freedom",
+    "secret"
+  ],
+  "bargain": [
+    "price",
+    "mind"
+  ],
+  "sacrifice": [
+    "price",
+    "kin"
+  ],
+  "record": [
+    "mind",
+    "secret"
+  ],
+  "undo": [
+    "folk",
+    "mind"
+  ],
+  "name": [
+    "freedom",
+    "kin"
+  ],
+  "threshold": [
+    "freedom",
+    "secret"
+  ],
+  "empty": [
+    "kin",
+    "loss"
+  ],
+  "archive": [
+    "secret",
+    "mind"
+  ],
+  "silence": [
+    "loss",
+    "mind"
+  ]
+}
